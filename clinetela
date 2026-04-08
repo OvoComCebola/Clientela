@@ -1,0 +1,170 @@
+private RichTextLabel _texto;
+private Label _nome;
+private ColorRect _forma;
+
+private List<string> dialogoAtual;
+private int index = 0;
+private bool escrevendo = false;
+private Random rand = new Random();
+
+private Dictionary<string, (Color cor, string tipo, string[] falas)> clientes =
+    new Dictionary<string, (Color, string, string[])>()
+{
+    {
+        "O Minimalista",
+        (Colors.White, "quadrado", new string[]
+        {
+            "Só o básico. Pão, carne e talvez queijo. Sem frescura",
+            "Menos é mais. Não estraga com molho",
+            "Se tiver mais de quatro coisas, já tá errado",
+            "Carne boa, pão bom. O resto é opcional",
+            "Nada de folhas ou coisas desnecessárias",
+            "Rápido e simples. É só isso que eu quero"
+        })
+    },
+    {
+        "O Gourmet",
+        (Colors.Purple, "circulo", new string[]
+        {
+            "Espero algo… interessante. Me surpreenda com bons ingredientes",
+            "Tem queijo especial? Nada desses comuns, por favor",
+            "Quero uma combinação equilibrada, com personalidade",
+            "Rúcula e um molho artesanal fariam toda a diferença",
+            "A apresentação importa tanto quanto o sabor, sabia?",
+            "Se for simples demais, nem precisa me servir"
+        })
+    },
+    {
+        "O Fitness",
+        (Colors.Green, "triangulo", new string[]
+        {
+            "Capricha no frango grelhado e pega leve no resto",
+            "Nada de bacon ou gordura desnecessária, ok?",
+            "Quero algo saudável, mas que sustente",
+            "Pão integral e ingredientes leves, por favor",
+            "Equilíbrio é tudo. Nem muito, nem pouco",
+            "Isso aqui faz parte da minha dieta, então sem deslizes"
+        })
+    },
+    {
+        "O Exagerado",
+        (Colors.Red, "quadrado", new string[]
+        {
+            "BOTA TUDO! Quanto mais recheio, melhor!!",
+            "Quero carne dupla, tripla, o que der!!",
+            "Se não ficar gigante, eu nem considero!",
+            "Molho? TODOS. Sem economia!",
+            "Isso aí tá pequeno demais! Capricha!",
+            "Eu quero um hambúrguer MONSTRO!"
+        })
+    },
+    {
+        "O Infantil",
+        (Colors.Yellow, "circulo", new string[]
+        {
+            "Pode ser só pão, carne e queijo… por favor?",
+            "Não coloca verdura! Eu não gosto 😖",
+            "Tem ketchup? Eu gosto com bastante!",
+            "Hmmm… isso tem coisa verde? Não quero...",
+            "Se tiver só o básico, eu fico feliz 😊",
+            "Posso trocar isso? Eu não gosto disso aqui..."
+        })
+    }
+};
+
+public override void _Ready()
+{
+    _texto = GetNode<RichTextLabel>("Panel/TextoDialogo");
+    _nome = GetNode<Label>("Panel/NomePersonagem");
+    _forma = GetNode<ColorRect>("Panel/FormaCliente");
+
+    Visible = false;
+}
+
+public override void _Draw()
+{
+    if (_forma == null) return;
+
+    // desenha forma por cima
+    if (_tipoAtual == "circulo")
+    {
+        DrawCircle(_forma.Position + _forma.Size / 2, 40, _forma.Color);
+    }
+    else if (_tipoAtual == "triangulo")
+    {
+        Vector2 p1 = _forma.Position + new Vector2(50, 0);
+        Vector2 p2 = _forma.Position + new Vector2(0, 80);
+        Vector2 p3 = _forma.Position + new Vector2(100, 80);
+
+        DrawPolygon(new Vector2[] { p1, p2, p3 }, new Color[] { _forma.Color });
+    }
+    
+}
+
+private string _tipoAtual;
+
+public override void _Input(InputEvent @event)
+{
+    if (@event.IsActionPressed("ui_accept"))
+    {
+        if (!Visible)
+        {
+            IniciarDialogoAleatorio();
+            return;
+        }
+
+        if (escrevendo)
+        {
+            _texto.Text = dialogoAtual[index];
+            escrevendo = false;
+        }
+        else
+        {
+            index++;
+
+            if (index >= dialogoAtual.Count)
+            {
+                Visible = false;
+            }
+            else
+            {
+                MostrarLinha();
+            }
+        }
+    }
+}
+
+private void IniciarDialogoAleatorio()
+{
+    Visible = true;
+
+    var chaves = new List<string>(clientes.Keys);
+    string clienteEscolhido = chaves[rand.Next(chaves.Count)];
+
+    var dados = clientes[clienteEscolhido];
+
+    _nome.Text = clienteEscolhido;
+    dialogoAtual = new List<string>(dados.falas);
+
+    _forma.Color = dados.cor;
+    _tipoAtual = dados.tipo;
+
+    QueueRedraw();
+
+    index = 0;
+    MostrarLinha();
+}
+
+private async void MostrarLinha()
+{
+    escrevendo = true;
+    _texto.Text = "";
+
+    foreach (char c in dialogoAtual[index])
+    {
+        _texto.Text += c;
+        await ToSignal(GetTree().CreateTimer(VelocidadeTexto), "timeout");
+    }
+
+    escrevendo = false;
+}
